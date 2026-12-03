@@ -1,3 +1,4 @@
+import os
 from flask import Flask, request, jsonify
 from flask_cors import CORS  # Allows WordPress to access API
 from astropy.time import Time
@@ -5,7 +6,8 @@ from astropy.coordinates import get_sun, get_body
 from astropy import units as u
 
 app = Flask(__name__)
-CORS(app)  # Allow all domains (or specify your WordPress domain)
+_allowed_origins = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+CORS(app, origins=_allowed_origins if _allowed_origins else [])  # Set ALLOWED_ORIGINS env var in production
 
 @app.route('/')
 def home():
@@ -14,10 +16,7 @@ def home():
 # Define the route for the API to generate Kundali (astrological chart)
 @app.route('/generate_kundali', methods=['POST'])
 def generate_kundali():
-    print("Received request at /generate_kundali")  # Debugging log
-    print("Request data:", request.data)  # Print raw request data
-
-    data = request.get_json()
+    data = request.get_json(silent=True)
 
     if not data:
         return jsonify({'error': 'Invalid JSON format'}), 400
